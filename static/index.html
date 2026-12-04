@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>AquaMind AI</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f4f8f7;--card:#fff;--tx:#12302e;--mut:#5b7270;--pri:#0b7a75;--bd:#d6e3e1;--Low:#2e9e4f;--Moderate:#e0b000;--High:#e8741a;--Critical:#d12b2b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1b;--card:#172a28;--tx:#e6f2f0;--mut:#9ab5b2;--bd:#27403d}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:17px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--pri);color:#fff;position:sticky;top:0;z-index:5}
+header h1{font-size:19px;margin:0}.seg{display:flex;gap:4px}
+.seg button,.btn{border:2px solid var(--pri);background:var(--card);color:var(--tx);border-radius:14px;padding:12px 14px;font-size:17px;font-weight:600;min-height:48px;cursor:pointer}
+header .seg button{border-color:#fff3;background:#0000;color:#fff}header .seg button.on{background:#fff;color:var(--pri)}
+.btn.pri{background:var(--pri);color:#fff}.btn.on{background:var(--pri);color:#fff}
+main{max-width:980px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 10px}select,input{width:100%;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);min-height:48px}
+.crops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.crops button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;padding:10px 2px}.crops span{font-size:30px}
+.risk{display:flex;align-items:center;gap:14px;border-radius:16px;padding:14px;color:#fff;font-size:26px;font-weight:800}.risk i{font-style:normal;font-size:48px}
+.act{font-size:24px;font-weight:800;text-align:center;padding:16px;border-radius:16px;background:var(--bg);margin:10px 0}
+.lines p{margin:8px 0;line-height:1.5;padding-left:4px}.small{font-size:13px;color:var(--mut);line-height:1.4}
+.chat{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.b{padding:10px 12px;border-radius:14px;max-width:90%}.b.u{align-self:flex-end;background:var(--pri);color:#fff}.b.a{background:var(--bg);border:1px solid var(--bd)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chips .btn{font-size:15px;padding:8px 10px;min-height:40px;flex:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}.kpi b{font-size:26px;display:block}.kpi small{color:var(--mut)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs .btn{white-space:nowrap;padding:8px 12px;min-height:40px;font-size:15px}
+#map{height:380px;border-radius:14px}svg{width:100%;height:auto}.al{padding:8px 10px;border-radius:10px;margin:6px 0;border-left:5px solid}.al.warn{border-color:var(--High);background:#e8741a22}.al.danger{border-color:var(--Critical);background:#d12b2b22}.al.info{border-color:var(--pri);background:#0b7a7522}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left}input[type=range]{padding:0;min-height:32px}.demo{background:#ffe9a8;color:#533;padding:6px 10px;border-radius:10px;font-size:13px;margin-bottom:10px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>💧 AquaMind AI</h1>
+<div class="seg" id="langs"><button data-l="en">EN</button><button data-l="te">తె</button><button data-l="hi">हि</button></div>
+<div class="seg" id="modes"><button data-m="farmer" id="mF"></button><button data-m="expert">📊 Expert</button></div></header>
+<main>
+<div class="demo" id="demo"></div>
+<!-- FARMER -->
+<section id="farmer">
+ <div class="card"><h2 id="t_loc"></h2><select id="fl"></select><div style="height:8px"></div><button class="btn" id="geo" style="width:100%"></button></div>
+ <div class="card"><h2 id="t_crop"></h2><div class="crops" id="fc"></div></div>
+ <div class="card" id="fres" hidden>
+  <div class="risk" id="frisk"></div><div class="act" id="fact"></div><div class="lines" id="flines"></div>
+  <button class="btn pri" id="fspeak" style="width:100%;margin-top:8px"></button><p class="small" id="fcav"></p></div>
+ <div class="card"><h2 id="t_ask"></h2><div class="chips" id="chips"></div><div class="chat" id="chat"></div>
+  <div class="row"><input id="q"><button class="btn" id="mic" style="flex:none">🎤</button><button class="btn pri" id="send" style="flex:none">➤</button></div><p class="small" id="vnote"></p></div>
+</section>
+<!-- EXPERT -->
+<section id="expert" hidden>
+ <div class="card row"><div><label class="small">Location</label><select id="el"></select></div><div><label class="small">Crop</label><select id="ec"></select></div></div>
+ <div class="tabs" id="tabs"></div>
+ <div id="p_dash"><div class="kpis" id="kpis"></div><div class="card"><h2>Depth to water: history + 12-month forecast (m, deeper ↓)</h2><div id="ch1"></div><p class="small">Line = history (DEMO), dashed = ML forecast, shaded = approximate uncertainty.</p></div>
+  <div class="card"><h2>Monthly rainfall, last 36 months (mm, DEMO)</h2><div id="ch2"></div></div></div>
+ <div id="p_map" hidden><div class="card"><div id="map"></div><p class="small" id="mapnote">Click a marker to select a location. Colour = current risk.</p></div></div>
+ <div id="p_ml" hidden><div class="card"><h2>ML model evaluation</h2><div id="ml"></div></div><div class="card"><h2>Aquifer intelligence</h2><div id="aq"></div></div>
+  <div class="card"><h2>Crop-specific irrigation</h2><div id="rec"></div></div></div>
+ <div id="p_wi" hidden><div class="card"><h2>What-if simulator</h2><label>Rainfall change: <b id="rv">0</b>%</label><input type="range" id="rs" min="-50" max="50" value="0" step="5"><label>Irrigation/extraction change: <b id="iv">0</b>%</label><input type="range" id="is" min="-50" max="50" value="0" step="5"><div id="wi"></div><div id="ch3"></div></div></div>
+ <div id="p_ag" hidden><div class="card"><h2>Multi-agent analysis <span class="small" id="agm"></span></h2><div id="ag"></div></div></div>
+ <div id="p_al" hidden><div class="card"><h2>Alerts</h2><div id="al"></div></div><div class="card"><h2>Reports</h2><div class="row"><a class="btn pri" id="rtxt" style="text-align:center;text-decoration:none">⬇ Report (.txt)</a><a class="btn" id="rcsv" style="text-align:center;text-decoration:none">⬇ Data (.csv)</a></div></div></div>
+</section></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=s=>document.querySelector(s),api=p=>fetch('/api/'+p).then(r=>r.json());
+const T={en:{mode:"👨‍🌾 Farmer",loc:"📍 Where is your farm?",crop:"🌱 Which crop?",ask:"🗣️ Ask a question",geo:"📍 Use my location",speak:"🔊 Listen",ph:"Type or speak your question",pick:"Select your district",
+ demo:"⚠️ Demo version: all water numbers are made-up DEMO data, not real measurements.",chips:["💧 Is my water safe?","🌱 Should I irrigate?","🌧️ Rain?"],q:["Is my groundwater safe?","Should I irrigate today?","How much rain is normal?"],nov:"Voice typing is not supported on this phone. Please type.",novo:"Spoken answer is not available for this language on this phone. Please read the text.",load:"Loading...",err:"Could not reach the server."},
+te:{mode:"👨‍🌾 రైతు",loc:"📍 మీ పొలం ఎక్కడ?",crop:"🌱 ఏ పంట?",ask:"🗣️ ప్రశ్న అడగండి",geo:"📍 నా ప్రాంతం వాడండి",speak:"🔊 వినండి",ph:"మీ ప్రశ్న రాయండి లేదా చెప్పండి",pick:"మీ జిల్లా ఎంచుకోండి",
+ demo:"⚠️ ఇది డెమో వెర్షన్: నీటి సంఖ్యలన్నీ కల్పిత డెమో డేటా, నిజమైన కొలతలు కావు.",chips:["💧 నా నీరు సురక్షితమా?","🌱 నీరు పెట్టాలా?","🌧️ వర్షం?"],q:["భూగర్భ జలం సురక్షితమా?","ఈ రోజు నీరు పెట్టాలా?","సాధారణ వర్షం ఎంత?"],nov:"ఈ ఫోన్‌లో వాయిస్ టైపింగ్ లేదు. దయచేసి రాయండి.",novo:"ఈ ఫోన్‌లో ఈ భాషలో వినిపించడం లేదు. దయచేసి చదవండి.",load:"లోడ్ అవుతోంది...",err:"సర్వర్‌కు కనెక్ట్ కాలేదు."},
+hi:{mode:"👨‍🌾 किसान",loc:"📍 आपका खेत कहाँ है?",crop:"🌱 कौन सी फसल?",ask:"🗣️ सवाल पूछें",geo:"📍 मेरी जगह इस्तेमाल करें",speak:"🔊 सुनें",ph:"अपना सवाल लिखें या बोलें",pick:"अपना ज़िला चुनें",
+ demo:"⚠️ यह डेमो संस्करण है: पानी के सारे आँकड़े नकली डेमो डेटा हैं, असली माप नहीं।",chips:["💧 क्या मेरा पानी सुरक्षित है?","🌱 सिंचाई करूँ?","🌧️ बारिश?"],q:["क्या मेरा भूजल सुरक्षित है?","क्या आज सिंचाई करूँ?","सामान्य बारिश कितनी है?"],nov:"इस फ़ोन में बोलकर लिखना उपलब्ध नहीं है। कृपया लिखें।",novo:"इस फ़ोन में इस भाषा में आवाज़ उपलब्ध नहीं है। कृपया पढ़ें।",load:"लोड हो रहा है...",err:"सर्वर से संपर्क नहीं हो सका।"}};
+const VL={en:"en-IN",te:"te-IN",hi:"hi-IN"},COL={Low:"#2e9e4f",Moderate:"#e0b000",High:"#e8741a",Critical:"#d12b2b"},EMO={Low:"🟢",Moderate:"🟡",High:"🟠",Critical:"🔴"};
+const S={lang:localStorage.lang||'en',mode:localStorage.mode||'farmer',loc:localStorage.loc||'',crop:localStorage.crop||'rice',locs:[],crops:[],last:null,tab:'dash'};
+const t=k=>T[S.lang][k];
+function toast(m){alert(m)}
+function chart(el,series,labels,o={}){const W=620,H=230,P=38,N=labels.length;const all=series.flatMap(s=>s.y.filter(v=>v!=null).concat(s.lo||[],s.hi||[]));let mn=Math.min(...all),mx=Math.max(...all);if(mx==mn)mx=mn+1;
+ const x=i=>P+i*(W-P-10)/(N-1),y=v=>12+(v-mn)/(mx-mn)*(H-P-12);let g='';
+ for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3;g+=`<line x1="${P}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="4" y="${y(v)+4}" font-size="11" fill="currentColor">${v.toFixed(0)}</text>`}
+ [0,Math.floor(N/2),N-1].forEach(i=>g+=`<text x="${x(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="currentColor">${labels[i]}</text>`);
+ series.forEach(s=>{if(o.bars){s.y.forEach((v,i)=>g+=`<rect x="${x(i)-3}" y="${y(mn)+ (H-P-12)*0}" width="6" height="0"/>`);}
+  if(s.lo){let u=[],d=[];s.y.forEach((v,i)=>{if(v!=null){u.push(`${x(i)},${y(s.hi[i])}`);d.unshift(`${x(i)},${y(s.lo[i])}`)}});g+=`<polygon points="${u.concat(d).join(' ')}" fill="${s.c}" opacity=".18"/>`}
+  let p='';s.y.forEach((v,i)=>{if(v!=null)p+=(p?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)});g+=`<path d="${p}" fill="none" stroke="${s.c}" stroke-width="2.5" ${s.dash?'stroke-dasharray="6 4"':''}/>`});
+ $(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`+(series.length>1&&series[0].n?`<p class="small">${series.map(s=>`<b style="color:${s.c}">━ ${s.n}</b>`).join(' &nbsp; ')}</p>`:'')}
+function bars(el,vals,labels){const W=620,H=170,P=30,m=Math.max(...vals,1),bw=(W-P)/vals.length;let g='';vals.forEach((v,i)=>{const h=v/m*(H-P);g+=`<rect x="${P+i*bw+1}" y="${H-P-h}" width="${bw-2}" height="${h}" fill="#0b7a75"/>`});
+ [0,vals.length-1].forEach(i=>g+=`<text x="${P+i*bw}" y="${H-8}" font-size="11" fill="currentColor">${labels[i]}</text>`);g+=`<text x="2" y="12" font-size="11" fill="currentColor">${m.toFixed(0)}</text>`;$(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+/* ---------- shell ---------- */
+function applyUI(){document.documentElement.lang=S.lang;$('#mF').textContent=t('mode');$('#t_loc').textContent=t('loc');$('#t_crop').textContent=t('crop');$('#t_ask').textContent=t('ask');$('#geo').textContent=t('geo');$('#fspeak').textContent=t('speak');$('#q').placeholder=t('ph');
+ $('#demo').textContent=t('demo');$('#chips').innerHTML=t('chips').map((c,i)=>`<button class="btn" data-q="${t('q')[i]}">${c}</button>`).join('');
+ document.querySelectorAll('#langs button').forEach(b=>b.classList.toggle('on',b.dataset.l==S.lang));document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m==S.mode));
+ $('#farmer').hidden=S.mode!='farmer';$('#expert').hidden=S.mode!='expert';$('#vnote').textContent=(window.SpeechRecognition||window.webkitSpeechRecognition)?'':t('nov');
+ $('#fl').innerHTML=`<option value="">${t('pick')}</option>`+S.locs.map(l=>`<option value="${l.id}" ${l.id==S.loc?'selected':''}>${l.name}, ${l.state}</option>`).join('');
+ $('#fc').innerHTML=S.crops.map(c=>`<button class="btn ${c.id==S.crop?'on':''}" data-c="${c.id}"><span>${c.icon}</span>${c[S.lang]}</button>`).join('');
+ document.querySelectorAll('#chips .btn').forEach(b=>b.onclick=()=>ask(b.dataset.q))}
+function setLang(l){S.lang=l;localStorage.lang=l;applyUI();farmerLoad()}
+function setMode(m){S.mode=m;localStorage.mode=m;applyUI();if(m=='expert')expertLoad();else farmerLoad()}
+document.querySelectorAll('#langs button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function setLoc(id){S.loc=id;localStorage.loc=id;$('#fl').value=id;$('#el').value=id;S.mode=='farmer'?farmerLoad():expertLoad()}
+function setCrop(c){S.crop=c;localStorage.crop=c;applyUI();$('#ec').value=c;S.mode=='farmer'?farmerLoad():expertLoad()}
+$('#fl').onchange=e=>setLoc(e.target.value);$('#fc').onclick=e=>{const b=e.target.closest('[data-c]');if(b)setCrop(b.dataset.c)};
+$('#geo').onclick=()=>{if(!navigator.geolocation)return toast(t('err'));navigator.geolocation.getCurrentPosition(p=>{const d=l=>(l.lat-p.coords.latitude)**2+((l.lon-p.coords.longitude)*.85)**2;setLoc(S.locs.slice().sort((a,b)=>d(a)-d(b))[0].id)},()=>toast(t('err')))};
+/* ---------- farmer ---------- */
+async function farmerLoad(){if(!S.loc){$('#fres').hidden=true;return}$('#fres').hidden=false;$('#flines').textContent=t('load');
+ try{const r=await api(`farmer?loc=${S.loc}&crop=${S.crop}&lang=${S.lang}`);if(r.error){$('#flines').textContent=r.error;return}S.last=r;
+ $('#frisk').style.background=COL[r.risk];$('#frisk').innerHTML=`<i>${EMO[r.risk]}</i><span>${r.risk_label}</span>`;
+ $('#fact').textContent=r.headline;$('#fact').style.color=r.action=='irrigate'?'#1565c0':'#2e7d32';
+ $('#flines').innerHTML=r.lines.map((l,i)=>`<p>${['📍','📈','🌱','🌧️','💧','♻️','⚠️'][i]||'•'} ${l}</p>`).join('');$('#fcav').textContent=r.caveat}catch(e){$('#flines').textContent=t('err')}}
+function voiceOK(){return 'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().startsWith(S.lang))}
+function speak(txt){if(!('speechSynthesis' in window)||(speechSynthesis.getVoices().length&&!voiceOK()))return toast(t('novo'));const u=new SpeechSynthesisUtterance(txt);u.lang=VL[S.lang];speechSynthesis.cancel();speechSynthesis.speak(u)}
+$('#fspeak').onclick=()=>S.last&&speak(S.last.headline+'. '+S.last.lines.join(' '));
+function bub(c,x){const d=document.createElement('div');d.className='b '+c;d.textContent=x;$('#chat').append(d);$('#chat').scrollTop=1e9;return d}
+async function ask(q){q=(q||$('#q').value).trim();if(!q)return;$('#q').value='';bub('u',q);const w=bub('a',t('load'));
+ try{const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,loc:S.loc,crop:S.crop,lang:S.lang})}).then(r=>r.json());w.textContent=r.answer;speak(r.answer)}catch(e){w.textContent=t('err')}}
+$('#send').onclick=()=>ask();$('#q').onkeydown=e=>{if(e.key=='Enter')ask()};
+$('#mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast(t('nov'));const r=new R();r.lang=VL[S.lang];r.onresult=e=>{$('#q').value=e.results[0][0].transcript;ask()};r.onerror=()=>toast(t('nov'));r.start()};
+/* ---------- expert ---------- */
+const TABS=[['dash','📊 Dashboard'],['map','🗺️ Map'],['ml','🧠 ML & Aquifer'],['wi','🎛️ What-if'],['ag','🤖 Agents'],['al','🔔 Alerts & Reports']];
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="btn ${k==S.tab?'on':''}" data-t="${k}">${n}</button>`).join('');TABS.forEach(([k])=>$('#p_'+k).hidden=k!=S.tab);if(S.tab=='map')setTimeout(drawMap,50)}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;tabs()}};
+$('#el').onchange=e=>setLoc(e.target.value);$('#ec').onchange=e=>setCrop(e.target.value);
+let E=null;async function expertLoad(){tabs();if(!S.loc){S.loc=S.locs[0].id;$('#el').value=S.loc}
+ E=await api(`expert?loc=${S.loc}&crop=${S.crop}`);const k=E.kpis,h=E.history,f=E.forecast;
+ $('#kpis').innerHTML=[['Current depth',k.depth+' m',E.loc.name],['Risk level',`<span style="color:${COL[k.risk]}">${k.risk}</span>`,'score '+k.score+'/100'],['12-month projection',k.proj12+' m',(k.change12>=0?'+':'')+k.change12+' m change'],['Rain vs normal (3 mo)',k.rain_anomaly_pct==null?'n/a':(k.rain_anomaly_pct>0?'+':'')+k.rain_anomaly_pct+'%','DEMO normal']].map(([a,b,c])=>`<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join('');
+ const n=h.depth.length,hs=60,pad=Array(hs-1).fill(null),hd=h.depth.slice(-hs),L=h.dates.slice(-hs).concat(f.map(x=>x.date));
+ chart('#ch1',[{y:hd.concat(Array(f.length).fill(null)),c:'#0b7a75'},{y:Array(hs-1).fill(null).concat([hd[hs-1]],f.map(x=>x.depth)),c:'#e8741a',dash:1,lo:Array(hs).fill(0).concat(f.map(x=>x.depth-x.band)).map((v,i)=>i<hs-1?0:v),hi:Array(hs).fill(0).concat(f.map(x=>x.depth+x.band)).map((v,i)=>i<hs-1?0:v)}],L);
+ bars('#ch2',h.rain.slice(-36),h.dates.slice(-36));
+ const m=await api('metrics');$('#ml').innerHTML=`<p><b>${m.model}</b></p><table><tr><td>Train / test rows</td><td>${m.train_rows} / ${m.test_rows} (${m.test_window})</td></tr><tr><td>R² (monthly change)</td><td>${m.delta_r2.toFixed(3)}</td></tr><tr><td>MAE of change</td><td>${m.delta_mae_m.toFixed(3)} m</td></tr><tr><td>Depth MAE vs persistence baseline</td><td>${m.depth_mae_m.toFixed(3)} vs ${m.persistence_depth_mae_m.toFixed(3)} m</td></tr></table><p class="small"><b>Feature importance:</b> ${Object.entries(m.features).map(([a,b])=>a+' '+b).join(' · ')}</p><div class="al warn">${m.note}</div>`;
+ const a=E.aquifer;$('#aq').innerHTML=`<table><tr><td>Aquifer</td><td>${a.type}</td></tr><tr><td>Specific yield (typical)</td><td>${a.specific_yield}</td></tr><tr><td>Recharge factor (demo)</td><td>${a.recharge_factor}</td></tr><tr><td>Projected 12-mo storage change</td><td>${a.storage_change_12m_mm} mm water column</td></tr></table>`;
+ const r=E.recommendation;$('#rec').innerHTML=`<p><b>${r.headline}</b> — ~${r.weekly_mm} mm/week in ${r.sessions} turn(s)</p>`+r.lines.map(l=>`<p class="small">• ${l}</p>`).join('')+`<p class="small">${r.caveat}</p>`;
+ $('#agm').textContent='('+E.agent_mode+' mode'+(E.agent_mode=='rule-based'?' — no API key needed':'')+')';$('#ag').innerHTML=E.agents.map(x=>`<div class="al info"><b>${x.agent}</b><br>${x.out}</div>`).join('');
+ $('#al').innerHTML=E.alerts.map(x=>`<div class="al ${x.level}">${x.text}</div>`).join('');$('#rtxt').href=`/api/report?loc=${S.loc}&crop=${S.crop}&fmt=txt`;$('#rcsv').href=`/api/report?loc=${S.loc}&crop=${S.crop}&fmt=csv`;whatif()}
+async function whatif(){const rv=+$('#rs').value,iv=+$('#is').value;$('#rv').textContent=rv;$('#iv').textContent=iv;const w=await api(`whatif?loc=${S.loc}&rain=${rv}&irr=${iv}`);
+ $('#wi').innerHTML=`<p>After 12 months: scenario is <b>${w.delta12>0?'+':''}${w.delta12} m</b> vs baseline (${w.delta12>0?'deeper = worse':'shallower = better'}). Risk: ${w.risk_base} → <b>${w.risk_scen}</b></p>`;
+ chart('#ch3',[{y:w.baseline,c:'#0b7a75',n:'Baseline'},{y:w.scenario,c:'#e8741a',n:'Scenario',dash:1}],w.dates)}
+$('#rs').oninput=$('#is').oninput=whatif;
+let MP=null;function drawMap(){if(!window.L){$('#map').innerHTML='<p style="padding:12px">Map library needs internet. Locations: '+S.locs.map(l=>`<button class="btn" onclick="setLoc('${l.id}')">${l.name} (${l.risk})</button>`).join(' ')+'</p>';return}
+ if(!MP){MP=L.map('map').setView([20.5,78.5],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(MP);
+  S.locs.forEach(l=>L.circleMarker([l.lat,l.lon],{radius:11,color:'#fff',weight:2,fillColor:COL[l.risk],fillOpacity:.95}).addTo(MP).bindPopup(`<b>${l.name}</b>, ${l.state}<br>${l.depth} m · ${l.risk}<br><i>DEMO data</i>`).on('click',()=>setLoc(l.id)))}MP.invalidateSize()}
+/* ---------- boot ---------- */
+(async()=>{try{[S.locs,S.crops]=await Promise.all([api('locations'),api('crops')])}catch(e){return toast(t('err'))}
+ $('#el').innerHTML=S.locs.map(l=>`<option value="${l.id}">${l.name}, ${l.state}</option>`).join('');$('#ec').innerHTML=S.crops.map(c=>`<option value="${c.id}">${c.icon} ${c.en}</option>`).join('');$('#ec').value=S.crop;if(S.loc)$('#el').value=S.loc;
+ applyUI();S.mode=='expert'?expertLoad():farmerLoad();if('speechSynthesis' in window)speechSynthesis.getVoices()})();
+</script></body></html>
